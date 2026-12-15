@@ -4,16 +4,18 @@ module.exports = {
     theme: {
         extend: {
             colors: {
+                // 名前は互換のため navy のまま（中身は Chronos の黒系パレット）
                 navy: {
-                    950: '#081426',
-                    900: '#0f2342',
-                    800: '#16325c',
-                    700: '#1e4278',
+                    950: '#0b0a10',
+                    900: '#14121c',
+                    800: '#1e1b28',
+                    700: '#2c2838',
                 },
                 brand: {
-                    orange: '#ea580c',
-                    orangeHover: '#c2410c',
-                    amber: '#f59e0b',
+                    orange: '#ff5a52',
+                    orangeHover: '#e8483f',
+                    amber: '#ffa34d',
+                    violet: '#7c4dff',
                 },
             },
             fontFamily: {

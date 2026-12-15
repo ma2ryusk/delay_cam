@@ -22,7 +22,7 @@ import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 
 /**
- * 体操競技 遅延再生モニター（Android版）
+ * Chronos — 体操競技 遅延再生モニター（Android版）
  *
  * アプリ内に同梱した Web アプリ（assets/www）を WebView で表示するだけのアプリ。
  * インターネットには接続せず、端末内のファイルだけで動く。

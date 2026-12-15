@@ -1,4 +1,6 @@
-# 体操競技 遅延再生モニター
+<img src="icon.svg" alt="Chronos のアイコン" width="96">
+
+# Chronos — 体操競技 遅延再生モニター
 
 スマホ・iPad のカメラで撮った映像を、**指定した秒数だけ遅らせて全画面で流し続ける** Web アプリです。
 演技を終えた選手が、モニターの前に戻ってきてすぐに自分の演技を確認できます。
@@ -64,6 +66,7 @@
 |---|---|
 | `gymnastics_delay_cam.html` | アプリ本体 |
 | `tailwind.css` | アプリの見た目（Tailwind CSS を生成したファイル） |
+| `icon.svg` / `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` | アプリのアイコン |
 | `index.html` | URL を開いたときにアプリ本体へ移動するページ |
 | `qr.png` | アプリの URL の QR コード |
 | `遅延再生モニター_説明書.pdf` | 印刷用の説明書（通信量の説明付き） |
@@ -82,9 +85,13 @@
 npx tailwindcss@3 -c build/tailwind.config.js -i build/tailwind.input.css -o tailwind.css --minify
 ```
 
+### アイコンの再生成
+
+アイコンのデザインは `build/make-icon.js` にあります。`node build/make-icon.js` を実行すると `icon.svg`（Web 用）と `build/icon-full.svg`・`build/icon-foreground.svg`（PNG 書き出し用）が作り直されます。PNG（Web 用の `icon-*.png`、Android の `android/app/src/main/res/mipmap-*/`）は、この SVG を画像に書き出して各サイズに縮小したものです。
+
 ### Android アプリの更新
 
-`gymnastics_delay_cam.html`・`tailwind.css`・`android/` を変更して `main` に push すると、GitHub Actions が APK を作り直します（数分かかります）。配布用のダウンロード URL は変わりません。
+`gymnastics_delay_cam.html`・`tailwind.css`・`icon.svg`・`android/` を変更して `main` に push すると、GitHub Actions が APK を作り直します（数分かかります）。配布用のダウンロード URL は変わりません。
 
 署名鍵はリポジトリには含めず、GitHub の Secrets（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD`）に登録しています。鍵をなくすと上書き更新ができなくなるため、バックアップを大切に保管してください。
 

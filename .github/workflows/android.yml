@@ -9,6 +9,7 @@ on:
     paths:
       - 'gymnastics_delay_cam.html'
       - 'tailwind.css'
+      - 'icon.svg'
       - 'android/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
@@ -38,7 +39,7 @@ jobs:
       - name: Webアプリをアプリ内に同梱
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp gymnastics_delay_cam.html tailwind.css android/app/src/main/assets/www/
+          cp gymnastics_delay_cam.html tailwind.css icon.svg android/app/src/main/assets/www/
 
       - name: 署名鍵を復元
         env:
@@ -63,6 +64,6 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk delay_cam.apk
           gh release delete android-latest --yes --cleanup-tag || true
           gh release create android-latest delay_cam.apk \
-            --title "Androidアプリ 最新版 (1.0.${{ github.run_number }})" \
-            --notes "体操競技 遅延再生モニター（鯖江高校体操部作成）のAndroidアプリです。delay_cam.apk をダウンロードしてインストールしてください。インストール後はインターネット接続なしで動きます。" \
+            --title "Chronos Androidアプリ 最新版 (1.0.${{ github.run_number }})" \
+            --notes "Chronos — 体操競技 遅延再生モニター（鯖江高校体操部作成）のAndroidアプリです。delay_cam.apk をダウンロードしてインストールしてください。インストール後はインターネット接続なしで動きます。" \
             --latest

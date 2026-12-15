@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>体操競技 遅延再生モニター 説明書</title>
+<title>Chronos — 体操競技 遅延再生モニター 説明書</title>
 <style>
   @page { size: A4; margin: 11mm 14mm 9mm; }
   * { box-sizing: border-box; }
@@ -17,15 +17,17 @@
     display: flex;
     gap: 8mm;
     align-items: center;
-    border-bottom: 2.5pt solid #ea580c;
+    border-bottom: 2.5pt solid #ff5a52;
     padding-bottom: 3.5mm;
   }
   .head .text { flex: 1; }
+  h1 .logo { width: 13mm; height: 13mm; border-radius: 3mm; vertical-align: -3.2mm; margin-right: 3mm; }
+  h1 .sub { display: block; font-size: 12pt; font-weight: 700; color: #4b5768; margin-top: 1mm; letter-spacing: 0; }
   h1 {
     margin: 0 0 1.5mm;
     font-size: 19pt;
     line-height: 1.25;
-    color: #0f2342;
+    color: #1b1430;
     letter-spacing: 0.02em;
   }
   .lead { margin: 0; font-size: 10.5pt; }
@@ -34,7 +36,7 @@
     font-family: Consolas, monospace;
     font-size: 11pt;
     font-weight: bold;
-    color: #0f2342;
+    color: #1b1430;
   }
   .qr { text-align: center; }
   .head a { color: inherit; text-decoration: none; }
@@ -46,17 +48,17 @@
   .qr span { font-size: 8.5pt; color: #4b5768; }
   h2 {
     font-size: 12.5pt;
-    color: #0f2342;
+    color: #1b1430;
     margin: 3.8mm 0 1.6mm;
     padding-left: 2.5mm;
-    border-left: 4pt solid #ea580c;
+    border-left: 4pt solid #ff5a52;
     line-height: 1.3;
   }
   ol, ul { margin: 0; padding-left: 5.5mm; }
   li { margin: 0.2mm 0; }
   table { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
   th, td { border-bottom: 0.6pt solid #d5dbe3; padding: 1mm 2mm; text-align: left; vertical-align: top; }
-  th { width: 34%; color: #0f2342; white-space: nowrap; }
+  th { width: 34%; color: #1b1430; white-space: nowrap; }
   .cols { display: flex; gap: 7mm; }
   .cols > div { flex: 1; }
   .data {
@@ -85,7 +87,7 @@
 
 <div class="head">
   <div class="text">
-    <h1>体操競技 遅延再生モニター<br>かんたん説明書</h1>
+    <h1><img class="logo" src="../icon.svg" alt="">Chronos<span class="sub">体操競技 遅延再生モニター かんたん説明書</span></h1>
     <p class="lead">スマホ・iPad のカメラ映像を、決めた秒数だけ遅らせて流し続けるアプリです。演技のあとモニターの前に戻れば、自分の演技をすぐ確認できます。ブラウザで開くだけで使えます。インストールは不要です。</p>
     <div class="url"><a href="https://ma2ryusk.github.io/delay_cam/">https://ma2ryusk.github.io/delay_cam/</a></div>
   </div>
@@ -127,7 +129,7 @@
 <div class="data">
   <p class="big">通信するのは「ページを開くとき」だけ。撮影中・再生中の通信量は 0 です。</p>
   <table>
-    <tr><th>ブラウザで開くとき</th><td class="num">約 30 KB</td><td>アプリ本体と画面デザインだけ。2回目以降はさらに少なくなります</td></tr>
+    <tr><th>ブラウザで開くとき</th><td class="num">約 35 KB</td><td>アプリ本体・画面デザイン・アイコンだけ。2回目以降はさらに少なくなります</td></tr>
     <tr><th>撮影・遅延再生中</th><td class="num">0 MB</td><td>映像は端末の中だけで処理。何時間使っても通信量は増えません</td></tr>
   </table>
   <p class="small">※ 数値は実際の配信ファイルを測った目安です。端末やブラウザによって多少変わります。</p>
