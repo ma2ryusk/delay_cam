@@ -462,7 +462,7 @@
                 <button type="button" data-fps="60" class="fps-btn py-2 rounded-full font-semibold text-xs bg-navy-800 text-slate-300 border border-navy-700 transition disabled:opacity-35">60</button>
             </div>
             <p id="cameraFpsNote" class="hidden text-[11px] text-brand-amber">※ この端末・ブラウザのカメラは選んだコマ数を出せないため、カメラが出せる最大のコマ数で撮影しています。</p>
-            <p class="text-[11px] text-white/40 leading-relaxed">コマ数を上げると動きがなめらかになりますが、長い遅延はかけにくくなります。60fpsではカメラによって画質が720pになります。</p>
+            <p class="text-[11px] text-white/40 leading-relaxed">コマ数を上げると動きがなめらかになりますが、長い遅延はかけにくくなります。60fpsではカメラによって画質が720pになります。長い遅延がメモリに収まらないときは、画質を自動で下げます。</p>
         </div>
 
         <!-- 表示方法 -->
@@ -511,7 +511,8 @@
             <span>最大遅延 <strong id="maxDelayText" class="text-brand-amber font-semibold tabular-nums">-</strong></span>
             <span>バッファ <strong id="bufferCountText" class="text-white/90 font-semibold tabular-nums">0</strong> コマ</span>
             <span>メモリ <strong id="memoryUsageText" class="text-white/90 font-semibold tabular-nums">0.0 MB</strong></span>
-            <span class="col-span-2">圧縮方式 <strong id="captureModeText" class="text-white/90 font-semibold">-</strong></span>
+            <span>圧縮方式 <strong id="captureModeText" class="text-white/90 font-semibold">-</strong></span>
+            <span>画質 <strong id="qualityText" class="text-white/90 font-semibold">標準</strong></span>
         </div>
     </div>
 
@@ -560,7 +561,7 @@
                     <label class="delay-box flex flex-col items-center justify-center px-3 h-14 min-w-[96px] cursor-text">
                         <span class="text-[9px] font-bold tracking-[0.2em] text-white/40 leading-none mt-0.5">DELAY</span>
                         <span class="flex items-baseline">
-                            <input id="delayNumberInput" type="number" min="1" max="120" value="10" inputmode="numeric" aria-label="遅延秒数を直接入力"
+                            <input id="delayNumberInput" type="number" min="1" max="600" value="10" inputmode="numeric" aria-label="遅延秒数を直接入力"
                                 class="delay-num w-14 bg-transparent text-center text-[1.75rem] leading-8 font-bold text-white focus:outline-none">
                             <span class="text-xs font-semibold text-white/60 -ml-0.5">秒</span>
                         </span>
@@ -576,27 +577,27 @@
 
                 <!-- クイックプリセットボタン -->
                 <div class="segmented grid grid-cols-5 gap-1 w-full sm:max-w-xs sm:mx-auto shrink-0">
-                    <button type="button" data-delay="5" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        5s
-                    </button>
                     <button type="button" data-delay="10" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-brand-orange text-white border border-brand-orange active:scale-95 transition">
                         10s
                     </button>
-                    <button type="button" data-delay="20" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        20s
-                    </button>
-                    <button type="button" data-delay="40" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        40s
+                    <button type="button" data-delay="30" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
+                        30s
                     </button>
                     <button type="button" data-delay="60" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        60s
+                        1分
+                    </button>
+                    <button type="button" data-delay="120" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
+                        2分
+                    </button>
+                    <button type="button" data-delay="300" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
+                        5分
                     </button>
                 </div>
             </div>
 
             <!-- 中段：1秒刻みスライダー -->
             <div class="px-1">
-                <input id="delaySlider" type="range" min="1" max="120" value="10" step="1" aria-label="遅延時間スライダー">
+                <input id="delaySlider" type="range" min="1" max="600" value="10" step="1" aria-label="遅延時間スライダー">
             </div>
 
             <!-- 作成者クレジット -->
@@ -674,6 +675,7 @@
             const cameraFpsText = document.getElementById('cameraFpsText');
             const cameraFpsNote = document.getElementById('cameraFpsNote');
             const captureModeText = document.getElementById('captureModeText');
+            const qualityText = document.getElementById('qualityText');
             const cameraResText = document.getElementById('cameraResText');
             const maxDelayText = document.getElementById('maxDelayText');
             const bufferCountText = document.getElementById('bufferCountText');
@@ -691,11 +693,27 @@
             // ※ それ以上（4K等）は1コマごとの圧縮が重く、メモリもすぐ埋まるため上限を設ける
             const CAPTURE = {
                 idealWidth: 1920,
-                idealHeight: 1080,
-                jpegQuality: 0.8
+                idealHeight: 1080
             };
-            const MAX_DELAY_SEC = 120;                    // 遅延秒数の上限（UI）
-            const MAX_MEMORY_BYTES = 300 * 1024 * 1024;   // 映像をためておくメモリの上限
+            const MAX_DELAY_SEC = 600;                    // 遅延秒数の上限（UI・10分）
+            // 映像をためておくメモリの上限：端末のメモリ量に合わせる（多すぎるとブラウザが落ちるため上限あり）
+            const MAX_MEMORY_BYTES = (() => {
+                const MB = 1024 * 1024;
+                const dm = navigator.deviceMemory;          // 端末のメモリ(GB)。Chrome系のみ。8が上限の目安値
+                if (typeof dm === 'number' && dm > 0) {
+                    return Math.round(Math.max(300, Math.min(1024, dm * 1024 * 0.12)) * MB);
+                }
+                return 400 * MB;                            // 不明な端末（iPhone・iPad など）
+            })();
+            // 長い遅延のとき、メモリに収まるよう自動で画質を下げる段階
+            //   bpp: 動画方式のビットレート係数 / scale・q: JPEG方式の縮小率・画質
+            const QUALITY_LEVELS = [
+                { name: '標準',          bpp: 0.08, scale: 1.0,  q: 0.8 },
+                { name: '長時間向け',    bpp: 0.05, scale: 0.75, q: 0.7 },
+                { name: '超長時間向け',  bpp: 0.03, scale: 0.5,  q: 0.6 }
+            ];
+            let qualityLevel = 0;
+            let lastQualityChange = 0;
             const FPS_OPTIONS = [15, 24, 30, 60];
 
             let targetFps = 30;
@@ -727,6 +745,7 @@
 
             // Wake Lock (画面スリープ防止)
             let wakeLockSentinel = null;
+            let wakeLockUserDisabled = false; // 利用者が手動でOFFにしたか
 
             // ビューポート手動ズーム・パン状態
             const MIN_ZOOM = 1.0;
@@ -1034,7 +1053,7 @@
                     appRoot.classList.add('hud-hidden');
                     settingsPanel.classList.add('hidden');
                     cleanModePill.classList.remove('hidden');
-                    cleanModeText.textContent = `${targetDelaySec}秒遅れ • 画面タップで操作表示`;
+                    updateStatusBadge();
                 } else {
                     appRoot.classList.remove('hud-hidden');
                     cleanModePill.classList.add('hidden');
@@ -1134,7 +1153,9 @@
                     cameraResText.textContent = `${video.videoWidth}×${video.videoHeight}`;
                 }
 
-                if (captureCanvas.width !== vw || captureCanvas.height !== vh) {
+                if (knownVideoW !== vw || knownVideoH !== vh) {
+                    knownVideoW = vw;
+                    knownVideoH = vh;
                     captureCanvas.width = vw;
                     captureCanvas.height = vh;
                     livePipCanvas.width = Math.max(160, Math.round(vw / 2));
@@ -1150,6 +1171,8 @@
                 applyViewTransform();
             }
 
+            let knownVideoW = 0;   // 最後に確認したカメラ映像のサイズ
+            let knownVideoH = 0;
             let resizeDebounceTimer = null;
             function handleViewportResize() {
                 if (resizeDebounceTimer) clearTimeout(resizeDebounceTimer);
@@ -1209,8 +1232,63 @@
                 const n = frameBuffer.length;
                 const fps = measureActualFps();
                 if (n < 10 || fps <= 0) return null;
-                const avgBytes = totalBufferBytes / n;
-                return Math.min(MAX_DELAY_SEC, Math.floor(MAX_MEMORY_BYTES / (avgBytes * fps)));
+                const rate = recentBytesPerSec() || (totalBufferBytes / n) * fps;
+                return Math.min(MAX_DELAY_SEC, Math.floor(MAX_MEMORY_BYTES / rate));
+            }
+
+            // 直近数秒の1秒あたりのデータ量
+            function recentBytesPerSec(windowMs = 4000) {
+                const n = frameBuffer.length;
+                if (n < 2) return 0;
+                const newest = frameBuffer[n - 1].timestamp;
+                let bytes = 0;
+                let i = n - 1;
+                while (i > 0 && newest - frameBuffer[i - 1].timestamp <= windowMs) {
+                    bytes += frameBuffer[i].size;
+                    i--;
+                }
+                const span = (newest - frameBuffer[i].timestamp) / 1000;
+                return span > 1 ? bytes / span : 0;
+            }
+
+            function adjustQualityForDelay() {
+                const now = performance.now();
+                // 画質を変えた直後は10秒待ち、変えた後のコマだけで8秒分の平均を見て判断する（揺れで下げすぎない）
+                if (now - lastQualityChange < 10000 || encoderReconfiguring) return;
+                const rate = recentBytesPerSec(8000);
+                if (rate <= 0) return;
+                const need = rate * (targetDelaySec + 5);
+                let next = qualityLevel;
+                if (need > MAX_MEMORY_BYTES * 0.9 && qualityLevel < QUALITY_LEVELS.length - 1) {
+                    next = qualityLevel + 1;
+                } else if (qualityLevel > 0 && need * 2.6 < MAX_MEMORY_BYTES * 0.8) {
+                    next = qualityLevel - 1;
+                }
+                if (next !== qualityLevel) setQualityLevel(next);
+            }
+
+            function setQualityLevel(level) {
+                qualityLevel = level;
+                lastQualityChange = performance.now();
+                updateQualityText();
+                // 動画方式はビットレートを変えてエンコーダーを設定し直す（JPEG方式は次のコマから反映）
+                if (captureMode === 'codec' && videoEncoder) {
+                    encoderReconfiguring = true;
+                    setupVideoEncoder().then((ok) => {
+                        encoderReconfiguring = false;
+                        if (!ok) {
+                            captureMode = 'jpeg';
+                            updateCaptureModeText();
+                            startCaptureLoop();
+                        }
+                    });
+                }
+            }
+
+            function updateQualityText() {
+                if (qualityText) {
+                    qualityText.textContent = qualityLevel === 0 ? '標準' : `${QUALITY_LEVELS[qualityLevel].name}（自動）`;
+                }
             }
 
             function updateBufferStats() {
@@ -1221,7 +1299,8 @@
                 const fps = measureActualFps();
                 actualFpsText.textContent = fps > 0 ? fps.toFixed(0) : '-';
                 const maxSec = estimateMaxDelaySec();
-                maxDelayText.textContent = maxSec === null ? '-' : `約${maxSec}秒`;
+                maxDelayText.textContent = maxSec === null ? '-' : `約${formatDelay(maxSec)}`;
+                adjustQualityForDelay();
             }
 
             // --- カメラ初期化・ストリーム取得 ---
@@ -1314,7 +1393,7 @@
 
                     startCaptureLoop();
                     startRenderLoop();
-                    requestWakeLock();
+                    if (!wakeLockUserDisabled) requestWakeLock();
 
                 } catch (err) {
                     if (currentSession !== cameraSessionId) return;
@@ -1443,7 +1522,23 @@
 
             // 撮ったコマをバッファに追加（並列圧縮で順番が前後しても時刻順に並べる）
             // frame = { timestamp(ms), size, key(このコマから再生を始められるか), blob(JPEG方式) | data・cfg(動画方式) }
-            const maxBufferSeconds = MAX_DELAY_SEC + 5;
+            // スライダーを一瞬短くしただけでためた映像が消えないよう、減らすのは20秒たってから
+            let retainSec = 125;
+            let retainShrinkAt = 0;
+            function keepBufferSeconds() {
+                const want = Math.min(MAX_DELAY_SEC, Math.max(targetDelaySec + 30, 120)) + 5;
+                const t = performance.now();
+                if (want >= retainSec) {
+                    retainSec = want;
+                    retainShrinkAt = 0;
+                } else if (!retainShrinkAt) {
+                    retainShrinkAt = t + 20000;
+                } else if (t >= retainShrinkAt) {
+                    retainSec = want;
+                    retainShrinkAt = 0;
+                }
+                return retainSec;
+            }
             let lastStatsUpdate = 0;
             function storeFrame(frame) {
                 let i = frameBuffer.length;
@@ -1452,7 +1547,7 @@
                 totalBufferBytes += frame.size;
 
                 const newest = frameBuffer[frameBuffer.length - 1].timestamp;
-                const cutoffTime = newest - (maxBufferSeconds * 1000);
+                const cutoffTime = newest - (keepBufferSeconds() * 1000);
                 while (frameBuffer.length > 0 && frameBuffer[0].timestamp < cutoffTime) {
                     const removed = frameBuffer.shift();
                     totalBufferBytes = Math.max(0, totalBufferBytes - removed.size);
@@ -1508,7 +1603,8 @@
             }
 
             function codecBitrate(w, h, fps) {
-                return Math.round(Math.max(2e6, Math.min(16e6, w * h * fps * 0.12)));
+                const bpp = QUALITY_LEVELS[qualityLevel].bpp;
+                return Math.round(Math.max(1e6, Math.min(10e6, w * h * fps * bpp)));
             }
 
             async function pickEncoderConfig(w, h, fps) {
@@ -1542,7 +1638,13 @@
                 encoderCfg = null;
             }
 
+            let lastCodecErrorTime = 0;
             function handleCodecError() {
+                // 長時間の使用中にまれに起きるエラーが積み重なって方式が切り替わらないよう、
+                // 1分以上あいたエラーは数え直す
+                const t = performance.now();
+                if (t - lastCodecErrorTime > 60000) codecErrorCount = 0;
+                lastCodecErrorTime = t;
                 codecErrorCount++;
                 if (codecErrorCount >= 3) {
                     // 動画方式が安定しない端末ではJPEG方式に切り替えて撮り直す
@@ -1636,7 +1738,7 @@
                 // 圧縮待ちがたまっている（端末の処理が追いつかない）ときはこのコマを見送る
                 if (videoEncoder.encodeQueueSize > 4) return false;
 
-                const keyFrame = forceKeyFrame || (now - lastKeyFrameTime >= 1000); // 約1秒ごとにキーフレーム
+                const keyFrame = forceKeyFrame || (now - lastKeyFrameTime >= 2000); // 約2秒ごとにキーフレーム
                 let frame = null;
                 try {
                     frame = new VideoFrame(video, { timestamp: Math.round(now * 1000) });
@@ -1783,7 +1885,7 @@
                 // 選んだコマ数より速く来たコマは間引く（少し余裕を持たせて判定）
                 if (now - lastCaptureTime < 1000 / targetFps - 4) return;
 
-                if (video.videoWidth && (video.videoWidth !== captureCanvas.width || video.videoHeight !== captureCanvas.height)) {
+                if (video.videoWidth && (video.videoWidth !== knownVideoW || video.videoHeight !== knownVideoH)) {
                     syncCanvasDimensions();
                 }
 
@@ -1806,10 +1908,16 @@
                     if (!free) return;
                     free.busy = true;
                     lastCaptureTime = now;
-                    createImageBitmap(video).then((bmp) => {
+                    const lv = QUALITY_LEVELS[qualityLevel];
+                    const bmpOpts = lv.scale < 1 ? {
+                        resizeWidth: Math.max(2, Math.round(video.videoWidth * lv.scale)),
+                        resizeHeight: Math.max(2, Math.round(video.videoHeight * lv.scale)),
+                        resizeQuality: 'medium'
+                    } : undefined;
+                    (bmpOpts ? createImageBitmap(video, bmpOpts) : createImageBitmap(video)).then((bmp) => {
                         const id = ++encoderJobSeq;
                         encoderJobs.set(id, { timestamp: now, gen: genAtCapture });
-                        free.worker.postMessage({ id, bmp, quality: CAPTURE.jpegQuality }, [bmp]);
+                        free.worker.postMessage({ id, bmp, quality: lv.q }, [bmp]);
                     }).catch(() => {
                         free.busy = false;
                     });
@@ -1821,14 +1929,21 @@
                 if (isCapturingBlob) return;
                 isCapturingBlob = true;
                 lastCaptureTime = now;
-                captureCtx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+                const lvSerial = QUALITY_LEVELS[qualityLevel];
+                const sw = Math.max(2, Math.round(video.videoWidth * lvSerial.scale));
+                const sh = Math.max(2, Math.round(video.videoHeight * lvSerial.scale));
+                if (captureCanvas.width !== sw || captureCanvas.height !== sh) {
+                    captureCanvas.width = sw;
+                    captureCanvas.height = sh;
+                }
+                captureCtx.drawImage(video, 0, 0, sw, sh);
 
                 captureCanvas.toBlob((blob) => {
                     isCapturingBlob = false;
                     // バッファリセット後・無効Blobは即破棄
                     if (!blob || genAtCapture !== bufferGeneration) return;
                     storeFrame({ timestamp: now, blob, size: blob.size, key: true });
-                }, 'image/jpeg', CAPTURE.jpegQuality);
+                }, 'image/jpeg', lvSerial.q);
             }
 
             function startCaptureLoop() {
@@ -1962,7 +2077,9 @@
                     if (bufferedDurationSec < targetDelaySec && !cappedByMemory) {
                         bufferingOverlay.classList.remove('hidden');
                         const remaining = Math.max(0, targetDelaySec - bufferedDurationSec);
-                        countdownSec.textContent = remaining.toFixed(1);
+                        countdownSec.textContent = remaining >= 60
+                            ? `${Math.floor(remaining / 60)}:${String(Math.floor(remaining % 60)).padStart(2, '0')}`
+                            : remaining.toFixed(1);
                         const progressPct = Math.min(100, (bufferedDurationSec / targetDelaySec) * 100);
                         bufferProgressBar.style.width = `${progressPct}%`;
                         setCappedDelay(null);
@@ -2039,13 +2156,21 @@
                 updateStatusBadge();
             }
 
+            function formatDelay(sec) {
+                sec = Math.max(0, Math.round(sec));
+                if (sec < 60) return `${sec}秒`;
+                const m = Math.floor(sec / 60);
+                const r = sec % 60;
+                return r ? `${m}分${r}秒` : `${m}分`;
+            }
+
             function updateStatusBadge() {
                 if (cappedDelaySec !== null) {
-                    statusBadge.textContent = `約${cappedDelaySec}秒遅れ（メモリ上限）`;
-                    cleanModeText.textContent = `約${cappedDelaySec}秒遅れ • 画面タップで操作表示`;
+                    statusBadge.textContent = `約${formatDelay(cappedDelaySec)}遅れ（メモリ上限）`;
+                    cleanModeText.textContent = `約${formatDelay(cappedDelaySec)}遅れ • 画面タップで操作表示`;
                 } else {
-                    statusBadge.textContent = `${targetDelaySec}秒遅れ`;
-                    cleanModeText.textContent = `${targetDelaySec}秒遅れ • 画面タップで操作表示`;
+                    statusBadge.textContent = `${formatDelay(targetDelaySec)}遅れ`;
+                    cleanModeText.textContent = `${formatDelay(targetDelaySec)}遅れ • 画面タップで操作表示`;
                 }
             }
 
@@ -2263,7 +2388,6 @@
                 }
             }
 
-            let wakeLockUserDisabled = false;
             wakeLockBtn.addEventListener('click', () => {
                 if (wakeLockSentinel) {
                     wakeLockUserDisabled = true;
