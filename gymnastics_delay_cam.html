@@ -285,6 +285,36 @@
         }
 
         /* カメラ入力用Video：display:none だと一部ブラウザ(iOS Safari等)でフレーム更新が止まるため画面外に極小配置 */
+        /* ズーム位置を選んだときだけ、なめらかに移動する */
+        .zoom-animate {
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* 拡大する場所を選ぶ待ち状態：押した倍率ボタンを点滅させる */
+        .zoom-pick-pending {
+            animation: zoom-pick-blink 0.9s ease-in-out infinite;
+        }
+        @keyframes zoom-pick-blink {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 82, 0.0); }
+            50% { box-shadow: 0 0 0 4px rgba(255, 90, 82, 0.55); }
+        }
+        /* タップした場所に出る輪 */
+        .tap-ring {
+            position: fixed;
+            width: 56px;
+            height: 56px;
+            margin: -28px 0 0 -28px;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 0 2px rgba(255, 90, 82, 0.6);
+            pointer-events: none;
+            z-index: 35;
+            animation: tap-ring 0.5s ease-out forwards;
+        }
+        @keyframes tap-ring {
+            from { transform: scale(0.4); opacity: 1; }
+            to { transform: scale(1.4); opacity: 0; }
+        }
+
         .offscreen-video {
             position: fixed;
             top: 0;
@@ -314,6 +344,12 @@
         <div id="cleanModePill" style="top: max(0.75rem, env(safe-area-inset-top)); left: max(0.75rem, env(safe-area-inset-left));" class="hidden fixed z-20 pl-1.5 pr-3 py-1 rounded-full glass text-xs font-semibold text-white/85 pointer-events-none flex items-center gap-2">
             <img src="icon.svg" alt="" class="w-5 h-5 rounded-md">
             <span id="cleanModeText">10秒遅れ • 画面タップで操作表示</span>
+        </div>
+
+        <!-- 拡大する場所を選ぶときの案内 -->
+        <div id="zoomPickHint" style="top: calc(3.75rem + env(safe-area-inset-top));" class="hidden fixed left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full glass text-xs sm:text-sm font-semibold text-white pointer-events-none whitespace-nowrap flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-orange animate-pulse"></span>
+            <span id="zoomPickHintText">拡大したい場所をタップ</span>
         </div>
 
         <!-- バッファ蓄積中オーバーレイ（遅延時間に達するまでのカウントダウン） -->
@@ -627,6 +663,8 @@
             const zoomInBtn = document.getElementById('zoomInBtn');
             const zoomOutBtn = document.getElementById('zoomOutBtn');
             const zoomPresetBtns = document.querySelectorAll('.zoom-preset-btn');
+            const zoomPickHint = document.getElementById('zoomPickHint');
+            const zoomPickHintText = document.getElementById('zoomPickHintText');
             const hwZoomSection = document.getElementById('hwZoomSection');
             const hwZoomSlider = document.getElementById('hwZoomSlider');
             const hwZoomValueText = document.getElementById('hwZoomValueText');
@@ -868,19 +906,93 @@
 
             // ズームバーのボタン操作
             zoomInBtn.addEventListener('click', () => {
+                cancelZoomPick();
                 setViewZoom(viewZoom + 0.25);
                 resetAutoHideTimer();
             });
 
             zoomOutBtn.addEventListener('click', () => {
+                cancelZoomPick();
                 setViewZoom(viewZoom - 0.25);
                 resetAutoHideTimer();
             });
 
+            // --- 倍率ボタン → 画面をタップした場所を拡大 ---
+            // 倍率ボタンを押すと「場所選び」待ちになり、次にタップした場所がその倍率で画面の中央に来る
+            let zoomPickScale = null;      // 場所選び待ちの倍率（null = 待っていない）
+            let zoomPickBtn = null;
+
+            function startZoomPick(scale, btn) {
+                // 同じボタンをもう一度押したら取り消し
+                if (zoomPickScale !== null && zoomPickBtn === btn) {
+                    cancelZoomPick();
+                    return;
+                }
+                cancelZoomPick();
+                zoomPickScale = scale;
+                zoomPickBtn = btn;
+                btn.classList.add('zoom-pick-pending');
+                zoomPickHintText.textContent = `${scale}倍にする場所をタップ`;
+                zoomPickHint.classList.remove('hidden');
+                videoStage.classList.add('cursor-crosshair');
+                resetAutoHideTimer();
+            }
+
+            function cancelZoomPick() {
+                if (zoomPickBtn) zoomPickBtn.classList.remove('zoom-pick-pending');
+                zoomPickScale = null;
+                zoomPickBtn = null;
+                zoomPickHint.classList.add('hidden');
+                videoStage.classList.remove('cursor-crosshair');
+            }
+
+            // タップした場所（画面上の座標）を、指定倍率で画面の中央に持ってくる
+            function zoomToPoint(scale, clientX, clientY) {
+                const rect = videoStage.getBoundingClientRect();
+                const ox = clientX - (rect.left + rect.width / 2);
+                const oy = clientY - (rect.top + rect.height / 2);
+                // 今の表示で、タップした場所が映像のどこに当たるか（拡大前の座標）
+                const px = (ox - panX) / viewZoom;
+                const py = (oy - panY) / viewZoom;
+                const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, scale));
+                showTapRing(clientX, clientY);
+                animateZoomOnce();
+                if (z <= 1.0) {
+                    setViewZoom(1.0);
+                    return;
+                }
+                viewZoom = z;
+                panX = -px * z;
+                panY = -py * z;
+                applyViewTransform(); // 端の場所は映像の外が見えないよう、行ける所まで寄せる
+            }
+
+            let zoomAnimTimer = null;
+            function animateZoomOnce() {
+                zoomTransformLayer.classList.add('zoom-animate');
+                if (zoomAnimTimer) clearTimeout(zoomAnimTimer);
+                zoomAnimTimer = setTimeout(() => zoomTransformLayer.classList.remove('zoom-animate'), 360);
+            }
+
+            function showTapRing(x, y) {
+                const ring = document.createElement('div');
+                ring.className = 'tap-ring';
+                ring.style.left = `${x}px`;
+                ring.style.top = `${y}px`;
+                document.body.appendChild(ring);
+                setTimeout(() => ring.remove(), 550);
+            }
+
             zoomPresetBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     const z = parseFloat(btn.dataset.zoom);
-                    setViewZoom(z);
+                    if (z <= 1.0) {
+                        cancelZoomPick();
+                        animateZoomOnce();
+                        setViewZoom(1.0);
+                    } else {
+                        startZoomPick(z, btn);
+                    }
                     resetAutoHideTimer();
                 });
             });
@@ -940,6 +1052,7 @@
                         singleTapTimer = null;
                     }
                     lastTapTimestamp = 0;
+                    cancelZoomPick();
                     isPinching = true;
                     hasDraggedOrPinched = true;
                     initialPinchDistance = getPinchDistance();
@@ -1013,6 +1126,16 @@
                             return;
                         }
 
+                        if (zoomPickScale !== null) {
+                            const scale = zoomPickScale;
+                            cancelZoomPick();
+                            zoomToPoint(scale, tapX, tapY);
+                            lastTapTimestamp = 0;
+                            resetAutoHideTimer();
+                            pointerDownStart = null;
+                            return;
+                        }
+
                         // ダブルタップ判定（280ms以内 かつ 移動距離45px以内）で2.0xズーム切替
                         const distFromLastTap = Math.hypot(tapX - lastTapPos.x, tapY - lastTapPos.y);
                         if (now - lastTapTimestamp < 280 && distFromLastTap < 45) {
@@ -1050,6 +1173,7 @@
             function setHudHidden(hidden) {
                 isHudHidden = hidden;
                 if (isHudHidden) {
+                    if (typeof cancelZoomPick === 'function' && zoomPickScale !== null) cancelZoomPick();
                     appRoot.classList.add('hud-hidden');
                     settingsPanel.classList.add('hidden');
                     cleanModePill.classList.remove('hidden');
@@ -1066,7 +1190,7 @@
                     clearTimeout(autoHideTimer);
                     autoHideTimer = null;
                 }
-                if (autoHideEnabled && !isHudHidden && settingsPanel.classList.contains('hidden')) {
+                if (autoHideEnabled && !isHudHidden && settingsPanel.classList.contains('hidden') && zoomPickScale === null) {
                     autoHideTimer = setTimeout(() => {
                         if (document.activeElement !== delayNumberInput) {
                             setHudHidden(true);
