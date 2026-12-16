@@ -315,6 +315,185 @@
             to { transform: scale(1.4); opacity: 0; }
         }
 
+        /* ===== Chronos：時計の文字盤モチーフ ===== */
+        /* パネル上端の「時の流れ」ライン */
+        .chrono-edge { position: relative; }
+        .chrono-edge::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #7c4dff 20%, #ff3d6e 55%, #ffa34d 80%, transparent);
+            opacity: 0.9;
+            pointer-events: none;
+        }
+        /* ヘッダーの小さな時計（針が反時計回りに回る＝巻き戻し） */
+        .mini-clock {
+            position: relative;
+            width: 14px;
+            height: 14px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            flex-shrink: 0;
+        }
+        .mini-clock::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: 50%;
+            width: 1.5px;
+            height: 4.5px;
+            margin-left: -0.75px;
+            border-radius: 2px;
+            background: #ffa34d;
+            transform-origin: 50% 100%;
+            animation: chrono-rewind 2.4s linear infinite;
+        }
+
+        /* 遅延秒数の文字盤（下部パネル中央） */
+        .delay-dial {
+            --p: 0;
+            position: relative;
+            width: 76px;
+            height: 76px;
+            border-radius: 9999px;
+            flex-shrink: 0;
+            cursor: text;
+            background: radial-gradient(circle at 50% 35%, #221d2e 0%, #0e0c14 70%);
+            box-shadow: 0 8px 24px -8px rgba(255, 61, 110, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        /* 進み具合の弧（12時から反時計回り） */
+        .delay-dial::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: conic-gradient(from 0deg, #7c4dff 0deg, #ff3d6e calc(var(--p) * 200deg), #ffa34d calc(var(--p) * 360deg), rgba(255, 255, 255, 0.1) calc(var(--p) * 360deg));
+            transform: scaleX(-1);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+            pointer-events: none;
+        }
+        /* 目盛り（12本） */
+        .delay-dial::after {
+            content: "";
+            position: absolute;
+            inset: 7px;
+            border-radius: inherit;
+            background: repeating-conic-gradient(from -1deg, rgba(255, 255, 255, 0.32) 0deg 2deg, transparent 2deg 30deg);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+            pointer-events: none;
+        }
+        .delay-dial .delay-num {
+            width: 3.4rem;
+            font-size: 1.55rem;
+            line-height: 1.6rem;
+        }
+
+        /* 時間の目盛り（スライダーの下。タップでその時間に） */
+        .timeline { position: relative; }
+        .timeline-ticks {
+            position: relative;
+            height: 26px;
+            margin: -4px 11px 0;   /* つまみの半径ぶん内側（スライダーの位置と合わせる） */
+        }
+        .tick-btn {
+            position: absolute;
+            top: 0;
+            transform: translateX(-50%);
+            padding: 6px 4px 2px;
+            min-width: 30px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            color: rgba(255, 255, 255, 0.45);
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            transition: color 0.15s ease;
+        }
+        .tick-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 1px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .tick-btn:active { transform: translateX(-50%) scale(0.92); }
+        .tick-btn.is-active { color: #ffffff; }
+        .tick-btn.is-active::before { background: #ffa34d; height: 6px; width: 2px; margin-left: -0.5px; }
+        .tick-btn.is-active span {
+            background: var(--c-grad);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        /* スライダーの溝に細かい目盛りを重ねる */
+        #delaySlider::-webkit-slider-runnable-track {
+            background:
+                linear-gradient(90deg, #7c4dff, #ff3d6e 60%, #ffa34d) 0 / var(--fill, 0%) 100% no-repeat,
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 8px),
+                rgba(255, 255, 255, 0.08);
+        }
+
+        /* 映像をためている間の文字盤 */
+        .buffer-dial {
+            --p: 0;
+            position: relative;
+            width: 184px;
+            height: 184px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 50% 35%, rgba(40, 32, 58, 0.9) 0%, rgba(12, 10, 18, 0.9) 72%);
+            box-shadow: 0 30px 80px -20px rgba(124, 77, 255, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        }
+        .buffer-dial-arc,
+        .buffer-dial-ticks,
+        .buffer-dial-sweep {
+            position: absolute;
+            border-radius: 9999px;
+            pointer-events: none;
+        }
+        .buffer-dial-arc {
+            inset: 0;
+            background: conic-gradient(from 0deg, #7c4dff 0deg, #ff3d6e calc(var(--p) * 200deg), #ffa34d calc(var(--p) * 360deg), rgba(255, 255, 255, 0.08) calc(var(--p) * 360deg));
+            transform: scaleX(-1);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
+            transition: background 0.15s linear;
+        }
+        .buffer-dial-ticks {
+            inset: 12px;
+            background:
+                repeating-conic-gradient(from -1.2deg, rgba(255, 255, 255, 0.55) 0deg 2.4deg, transparent 2.4deg 30deg),
+                repeating-conic-gradient(from -0.5deg, rgba(255, 255, 255, 0.18) 0deg 1deg, transparent 1deg 6deg);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6.5px));
+        }
+        /* 反時計回りに回る残光（巻き戻しの雰囲気） */
+        .buffer-dial-sweep {
+            inset: 22px;
+            background: conic-gradient(from 0deg, rgba(255, 90, 82, 0.28), rgba(255, 90, 82, 0) 70deg);
+            animation: chrono-rewind 3s linear infinite;
+        }
+
+        /* 横向きなど高さが低い画面では文字盤を小さく */
+        @media (max-height: 500px) {
+            .delay-dial { width: 60px; height: 60px; }
+            .delay-dial .delay-num { font-size: 1.2rem; line-height: 1.25rem; width: 2.8rem; }
+            .buffer-dial { width: 118px; height: 118px; }
+            .buffer-dial #countdownSec { font-size: 1.9rem; }
+            .buffer-dial .brand-word { font-size: 0.5rem; }
+            #bufferingOverlay { justify-content: flex-start; padding-top: max(3.25rem, env(safe-area-inset-top)); }
+            #bufferingOverlay > p:first-child { margin-bottom: 0.5rem; }
+            #bufferingOverlay > p:last-child { display: none; }
+            .zoom-preset-btn { padding-top: 0.15rem; padding-bottom: 0.15rem; }
+            #zoomHudBar .icon-btn { width: 1.9rem; height: 1.9rem; }
+        }
+
         .offscreen-video {
             position: fixed;
             top: 0;
@@ -354,19 +533,18 @@
 
         <!-- バッファ蓄積中オーバーレイ（遅延時間に達するまでのカウントダウン） -->
         <div id="bufferingOverlay" class="fixed inset-0 bg-navy-950/80 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-10 pointer-events-none">
-            <div class="relative w-16 h-16 mb-4">
-                <div class="chrono-spinner absolute inset-0"></div>
-                <img src="icon.svg" alt="" class="absolute inset-[14px] w-9 h-9 rounded-xl opacity-90">
+            <p class="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-white/50 mb-4">遅延映像の表示まで</p>
+            <div id="bufferProgressBar" class="buffer-dial" style="--p: 0;">
+                <div class="buffer-dial-sweep"></div>
+                <div class="buffer-dial-ticks"></div>
+                <div class="buffer-dial-arc"></div>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="brand-word text-[0.6rem]">CHRONOS</span>
+                    <span id="countdownSec" class="countdown-num text-5xl font-extrabold leading-tight tracking-tight">10.0</span>
+                    <span id="countdownUnit" class="text-[11px] font-semibold text-white/55">秒</span>
+                </div>
             </div>
-            <p class="brand-word mb-2">CHRONOS</p>
-            <p class="text-base sm:text-xl font-semibold text-white/90 tracking-tight">
-                あと <span id="countdownSec" class="countdown-num text-4xl sm:text-6xl font-extrabold mx-1 align-[-0.1em]">10.0</span> 秒で遅延映像を表示します
-            </p>
-            <p class="text-[11px] sm:text-xs text-white/50 mt-2">映像をためています… 右上の小窓で今の画角を確認できます</p>
-            <!-- プログレスバー -->
-            <div class="w-full max-w-xs h-1.5 bg-white/10 rounded-full overflow-hidden mt-4">
-                <div id="bufferProgressBar" class="h-full bg-brand-orange rounded-full transition-all duration-150" style="width: 0%;"></div>
-            </div>
+            <p class="text-[11px] sm:text-xs text-white/50 mt-5">映像をためています… 右上の小窓で今の画角を確認できます</p>
         </div>
     </main>
 
@@ -411,10 +589,7 @@
                 <img src="icon.svg" alt="Chronos" class="w-7 h-7 rounded-[9px]">
                 <span class="brand-word hidden sm:inline">CHRONOS</span>
                 <span class="hidden sm:inline w-px h-4 bg-white/15"></span>
-                <span class="relative flex w-2 h-2" id="recIndicator">
-                    <span class="absolute inline-flex w-full h-full rounded-full bg-brand-orange opacity-60 animate-ping"></span>
-                    <span class="relative inline-flex w-2 h-2 rounded-full bg-brand-orange"></span>
-                </span>
+                <span class="mini-clock" id="recIndicator" aria-hidden="true"></span>
                 <span id="statusBadge" class="font-semibold text-xs sm:text-sm text-white tabular-nums whitespace-nowrap">
                     10秒遅れ
                 </span>
@@ -461,7 +636,7 @@
     </header>
 
     <!-- フローティング設定モーダルパネル -->
-    <div id="settingsPanel" class="settings-panel hidden fixed right-3 left-3 sm:left-auto sm:w-96 glass-strong rounded-3xl p-4 space-y-4 text-sm z-40">
+    <div id="settingsPanel" class="settings-panel chrono-edge hidden fixed right-3 left-3 sm:left-auto sm:w-96 glass-strong rounded-3xl p-4 space-y-4 text-sm z-40">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2.5">
                 <img src="icon.svg" alt="" class="w-8 h-8 rounded-[10px]">
@@ -581,66 +756,49 @@
 
     <!-- 下部フローティングコントロールバー（すりガラス） -->
     <footer class="hud-bottom safe-bottom fixed bottom-0 inset-x-0 z-30 pt-2 flex justify-center pointer-events-none">
-        <div class="hud-bottom-inner w-full max-w-2xl glass-strong rounded-[1.75rem] px-3 pt-3 pb-2 sm:px-4 pointer-events-auto flex flex-col gap-2.5">
+        <div class="hud-bottom-inner chrono-edge w-full max-w-2xl glass-strong rounded-[1.75rem] px-3 pt-3 pb-2 sm:px-4 pointer-events-auto flex flex-col gap-2.5">
 
-            <!-- 上段：1秒単位の細かな遅延秒数調整（-5s / -1s / 直接入力 / +1s / +5s）＋ プリセット -->
-            <div class="landscape-row flex flex-col gap-2.5">
-                <div class="flex items-center justify-center gap-2 flex-1">
-                    <button type="button" data-step="-5" class="step-btn h-10 flex-1 max-w-[4.5rem] rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] font-semibold text-xs text-white/60 tabular-nums active:scale-95 transition">
+            <!-- 遅延秒数（文字盤＋細かい調整）と時間の目盛り。横画面では横に並べる -->
+            <div class="landscape-row flex flex-col gap-1.5">
+                <div class="flex items-center justify-center gap-2 shrink-0">
+                    <button type="button" data-step="-5" class="step-btn h-10 w-12 sm:w-14 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] font-semibold text-xs text-white/55 tabular-nums active:scale-95 transition">
                         −5
                     </button>
-                    <button type="button" data-step="-1" class="step-btn h-10 flex-1 max-w-[4.5rem] rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] font-semibold text-xs text-white tabular-nums active:scale-95 transition">
+                    <button type="button" data-step="-1" class="step-btn h-11 w-12 sm:w-14 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] font-bold text-sm text-white tabular-nums active:scale-95 transition">
                         −1
                     </button>
 
-                    <!-- 直接数値入力ボックス -->
-                    <label class="delay-box flex flex-col items-center justify-center px-3 h-14 min-w-[96px] cursor-text">
-                        <span class="text-[9px] font-bold tracking-[0.2em] text-white/40 leading-none mt-0.5">DELAY</span>
-                        <span class="flex items-baseline">
-                            <input id="delayNumberInput" type="number" min="1" max="600" value="10" inputmode="numeric" aria-label="遅延秒数を直接入力"
-                                class="delay-num w-14 bg-transparent text-center text-[1.75rem] leading-8 font-bold text-white focus:outline-none">
-                            <span class="text-xs font-semibold text-white/60 -ml-0.5">秒</span>
-                        </span>
+                    <!-- 文字盤（数字は直接入力できる） -->
+                    <label id="delayDial" class="delay-dial mx-1 flex flex-col items-center justify-center" style="--p: 0;">
+                        <input id="delayNumberInput" type="number" min="1" max="600" value="10" inputmode="numeric" aria-label="遅延秒数を直接入力"
+                            class="delay-num relative z-[1] bg-transparent text-center font-extrabold text-white focus:outline-none">
+                        <span id="delayUnitText" class="relative z-[1] text-[9px] font-bold tracking-[0.12em] text-white/50 leading-none mt-0.5 tabular-nums">秒</span>
                     </label>
 
-                    <button type="button" data-step="1" class="step-btn h-10 flex-1 max-w-[4.5rem] rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] font-semibold text-xs text-white tabular-nums active:scale-95 transition">
+                    <button type="button" data-step="1" class="step-btn h-11 w-12 sm:w-14 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] font-bold text-sm text-white tabular-nums active:scale-95 transition">
                         +1
                     </button>
-                    <button type="button" data-step="5" class="step-btn h-10 flex-1 max-w-[4.5rem] rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] font-semibold text-xs text-white/60 tabular-nums active:scale-95 transition">
+                    <button type="button" data-step="5" class="step-btn h-10 w-12 sm:w-14 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] font-semibold text-xs text-white/55 tabular-nums active:scale-95 transition">
                         +5
                     </button>
                 </div>
 
-                <!-- クイックプリセットボタン -->
-                <div class="segmented grid grid-cols-5 gap-1 w-full sm:max-w-xs sm:mx-auto shrink-0">
-                    <button type="button" data-delay="10" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-brand-orange text-white border border-brand-orange active:scale-95 transition">
-                        10s
-                    </button>
-                    <button type="button" data-delay="30" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        30s
-                    </button>
-                    <button type="button" data-delay="60" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        1分
-                    </button>
-                    <button type="button" data-delay="120" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        2分
-                    </button>
-                    <button type="button" data-delay="300" class="preset-btn py-1.5 rounded-full font-semibold text-xs tabular-nums bg-white/10 hover:bg-white/20 text-white border border-white/10 active:scale-95 transition">
-                        5分
-                    </button>
+                <!-- 時間の目盛り付きスライダー（短い時間ほど細かく動かせる） -->
+                <div class="timeline flex-1 min-w-0 px-1">
+                    <input id="delaySlider" type="range" min="0" max="1000" value="200" step="1" aria-label="遅延時間スライダー">
+                    <div class="timeline-ticks">
+                        <button type="button" data-delay="10" class="preset-btn tick-btn" style="left: 20%;"><span>10s</span></button>
+                        <button type="button" data-delay="30" class="preset-btn tick-btn" style="left: 40%;"><span>30s</span></button>
+                        <button type="button" data-delay="60" class="preset-btn tick-btn" style="left: 55%;"><span>1分</span></button>
+                        <button type="button" data-delay="120" class="preset-btn tick-btn" style="left: 70%;"><span>2分</span></button>
+                        <button type="button" data-delay="300" class="preset-btn tick-btn" style="left: 85%;"><span>5分</span></button>
+                        <button type="button" data-delay="600" class="preset-btn tick-btn" style="left: 100%;"><span>10分</span></button>
+                    </div>
                 </div>
             </div>
 
-            <!-- 中段：1秒刻みスライダー -->
-            <div class="px-1">
-                <input id="delaySlider" type="range" min="1" max="600" value="10" step="1" aria-label="遅延時間スライダー">
-            </div>
-
-            <!-- 作成者クレジット -->
-            <div class="flex items-center justify-between text-[9px] leading-none -mt-1 px-1">
-                <span class="tracking-[0.25em] font-bold text-white/30">CHRONOS</span>
-                <span class="tracking-wide text-white/40">鯖江高校体操部作成</span>
-            </div>
+            <!-- 作成者クレジット（Androidアプリでは表示しない） -->
+            <p id="creditText" class="text-center text-[9px] leading-none tracking-wide text-white/35 -mt-0.5 pb-0.5">鯖江高校体操部作成</p>
         </div>
     </footer>
 
@@ -681,6 +839,34 @@
             const delayNumberInput = document.getElementById('delayNumberInput');
             const stepBtns = document.querySelectorAll('.step-btn');
             const presetBtns = document.querySelectorAll('.preset-btn');
+            const delayDial = document.getElementById('delayDial');
+            const delayUnitText = document.getElementById('delayUnitText');
+            const countdownUnit = document.getElementById('countdownUnit');
+
+            // Androidアプリの中で動いているときは作成者クレジットを出さない
+            if (location.hostname === 'appassets.androidplatform.net') {
+                document.getElementById('creditText')?.remove();
+            }
+
+            // 遅延スライダーは短い時間ほど細かく動かせるよう、目盛りに合わせて折れ線で対応させる
+            // [スライダー位置(0〜1000), 秒]
+            const DELAY_SCALE = [[0, 1], [200, 10], [400, 30], [550, 60], [700, 120], [850, 300], [1000, 600]];
+            function sliderPosToSec(pos) {
+                for (let i = 1; i < DELAY_SCALE.length; i++) {
+                    const [p0, s0] = DELAY_SCALE[i - 1];
+                    const [p1, s1] = DELAY_SCALE[i];
+                    if (pos <= p1) return Math.round(s0 + (s1 - s0) * (pos - p0) / (p1 - p0));
+                }
+                return DELAY_SCALE[DELAY_SCALE.length - 1][1];
+            }
+            function secToSliderPos(sec) {
+                for (let i = 1; i < DELAY_SCALE.length; i++) {
+                    const [p0, s0] = DELAY_SCALE[i - 1];
+                    const [p1, s1] = DELAY_SCALE[i];
+                    if (sec <= s1) return Math.round(p0 + (p1 - p0) * (sec - s0) / (s1 - s0));
+                }
+                return 1000;
+            }
 
             const switchCamBtn = document.getElementById('switchCamBtn');
             const camFacingText = document.getElementById('camFacingText');
@@ -2185,8 +2371,11 @@
 
                     if (frameBuffer.length === 0) {
                         bufferingOverlay.classList.remove('hidden');
-                        countdownSec.textContent = targetDelaySec.toFixed(1);
-                        bufferProgressBar.style.width = '0%';
+                        countdownSec.textContent = targetDelaySec >= 60
+                            ? `${Math.floor(targetDelaySec / 60)}:${String(targetDelaySec % 60).padStart(2, '0')}`
+                            : targetDelaySec.toFixed(1);
+                        countdownUnit.textContent = targetDelaySec >= 60 ? '分:秒' : '秒';
+                        bufferProgressBar.style.setProperty('--p', '0');
                         return;
                     }
 
@@ -2204,8 +2393,9 @@
                         countdownSec.textContent = remaining >= 60
                             ? `${Math.floor(remaining / 60)}:${String(Math.floor(remaining % 60)).padStart(2, '0')}`
                             : remaining.toFixed(1);
-                        const progressPct = Math.min(100, (bufferedDurationSec / targetDelaySec) * 100);
-                        bufferProgressBar.style.width = `${progressPct}%`;
+                        countdownUnit.textContent = remaining >= 60 ? '分:秒' : '秒';
+                        const progress = Math.min(1, bufferedDurationSec / targetDelaySec);
+                        bufferProgressBar.style.setProperty('--p', progress.toFixed(4));
                         setCappedDelay(null);
                         return;
                     }
@@ -2253,22 +2443,21 @@
                 }
 
                 targetDelaySec = Math.max(1, Math.min(maxAllowed, parsed));
-                delaySlider.max = maxAllowed;
-                delaySlider.value = targetDelaySec;
+                const sliderPos = secToSliderPos(targetDelaySec);
+                if (sliderPosToSec(parseInt(delaySlider.value, 10)) !== targetDelaySec) {
+                    delaySlider.value = sliderPos;
+                }
                 updateSliderFill(delaySlider);
+                delayDial.style.setProperty('--p', (sliderPos / 1000).toFixed(4));
+                delayUnitText.textContent = targetDelaySec >= 60
+                    ? `${Math.floor(targetDelaySec / 60)}:${String(targetDelaySec % 60).padStart(2, '0')}`
+                    : '秒';
                 delayNumberInput.max = maxAllowed;
                 delayNumberInput.value = targetDelaySec;
                 updateStatusBadge();
 
                 presetBtns.forEach(btn => {
-                    const btnSec = parseInt(btn.dataset.delay, 10);
-                    if (btnSec === targetDelaySec) {
-                        btn.classList.remove('bg-white/10', 'border-white/10');
-                        btn.classList.add('bg-brand-orange', 'border-brand-orange');
-                    } else {
-                        btn.classList.add('bg-white/10', 'border-white/10');
-                        btn.classList.remove('bg-brand-orange', 'border-brand-orange');
-                    }
+                    btn.classList.toggle('is-active', parseInt(btn.dataset.delay, 10) === targetDelaySec);
                 });
             }
 
@@ -2299,7 +2488,7 @@
             }
 
             delaySlider.addEventListener('input', (e) => {
-                setDelaySeconds(e.target.value);
+                setDelaySeconds(sliderPosToSec(parseInt(e.target.value, 10)));
             });
 
             delayNumberInput.addEventListener('change', (e) => {
