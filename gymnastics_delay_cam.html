@@ -673,7 +673,7 @@
                 <button type="button" data-fps="60" class="fps-btn py-2 rounded-full font-semibold text-xs bg-navy-800 text-slate-300 border border-navy-700 transition disabled:opacity-35">60</button>
             </div>
             <p id="cameraFpsNote" class="hidden text-[11px] text-brand-amber">※ この端末・ブラウザのカメラは選んだコマ数を出せないため、カメラが出せる最大のコマ数で撮影しています。</p>
-            <p class="text-[11px] text-white/40 leading-relaxed">コマ数を上げると動きがなめらかになりますが、長い遅延はかけにくくなります。60fpsではカメラによって画質が720pになります。遅延が短いうちは高画質で撮り、長い遅延がメモリに収まらないときは画質を自動で下げます。</p>
+            <p class="text-[11px] text-white/40 leading-relaxed">コマ数を上げると動きがなめらかになりますが、長い遅延はかけにくくなります。60fpsではカメラによって画質が720pになります。遅延は最大90秒です。メモリに余裕があれば撮った映像と見分けがつかない「最高画質」で撮り、収まらないときは画質を自動で下げます。</p>
         </div>
 
         <!-- 表示方法 -->
@@ -723,7 +723,8 @@
             <span>バッファ <strong id="bufferCountText" class="text-white/90 font-semibold tabular-nums">0</strong> コマ</span>
             <span>メモリ <strong id="memoryUsageText" class="text-white/90 font-semibold tabular-nums">0.0 MB</strong></span>
             <span>圧縮方式 <strong id="captureModeText" class="text-white/90 font-semibold">-</strong></span>
-            <span>画質 <strong id="qualityText" class="text-white/90 font-semibold">高画質</strong></span>
+            <span>画質 <strong id="qualityText" class="text-white/90 font-semibold">最高画質</strong></span>
+            <span class="col-span-2 truncate">使用カメラ <strong id="cameraNameText" class="text-white/90 font-semibold">-</strong></span>
         </div>
     </div>
 
@@ -770,7 +771,7 @@
 
                     <!-- 文字盤（数字は直接入力できる） -->
                     <label id="delayDial" class="delay-dial mx-1 flex flex-col items-center justify-center" style="--p: 0;">
-                        <input id="delayNumberInput" type="number" min="1" max="600" value="10" inputmode="numeric" aria-label="遅延秒数を直接入力"
+                        <input id="delayNumberInput" type="number" min="1" max="90" value="10" inputmode="numeric" aria-label="遅延秒数を直接入力"
                             class="delay-num relative z-[1] bg-transparent text-center font-extrabold text-white focus:outline-none">
                         <span id="delayUnitText" class="relative z-[1] text-[9px] font-bold tracking-[0.12em] text-white/50 leading-none mt-0.5 tabular-nums">秒</span>
                     </label>
@@ -785,14 +786,14 @@
 
                 <!-- 時間の目盛り付きスライダー（短い時間ほど細かく動かせる） -->
                 <div class="timeline flex-1 min-w-0 px-1">
-                    <input id="delaySlider" type="range" min="0" max="1000" value="200" step="1" aria-label="遅延時間スライダー">
+                    <input id="delaySlider" type="range" min="0" max="1000" value="330" step="1" aria-label="遅延時間スライダー">
                     <div class="timeline-ticks">
-                        <button type="button" data-delay="10" class="preset-btn tick-btn" style="left: 20%;"><span>10s</span></button>
-                        <button type="button" data-delay="30" class="preset-btn tick-btn" style="left: 40%;"><span>30s</span></button>
-                        <button type="button" data-delay="60" class="preset-btn tick-btn" style="left: 55%;"><span>1分</span></button>
-                        <button type="button" data-delay="120" class="preset-btn tick-btn" style="left: 70%;"><span>2分</span></button>
-                        <button type="button" data-delay="300" class="preset-btn tick-btn" style="left: 85%;"><span>5分</span></button>
-                        <button type="button" data-delay="600" class="preset-btn tick-btn" style="left: 100%;"><span>10分</span></button>
+                        <button type="button" data-delay="5" class="preset-btn tick-btn" style="left: 15%;"><span>5s</span></button>
+                        <button type="button" data-delay="10" class="preset-btn tick-btn" style="left: 33%;"><span>10s</span></button>
+                        <button type="button" data-delay="20" class="preset-btn tick-btn" style="left: 52%;"><span>20s</span></button>
+                        <button type="button" data-delay="30" class="preset-btn tick-btn" style="left: 67%;"><span>30s</span></button>
+                        <button type="button" data-delay="60" class="preset-btn tick-btn" style="left: 85%;"><span>60s</span></button>
+                        <button type="button" data-delay="90" class="preset-btn tick-btn" style="left: 100%;"><span>90s</span></button>
                     </div>
                 </div>
             </div>
@@ -839,6 +840,7 @@
             const delayNumberInput = document.getElementById('delayNumberInput');
             const stepBtns = document.querySelectorAll('.step-btn');
             const presetBtns = document.querySelectorAll('.preset-btn');
+            const cameraNameText = document.getElementById('cameraNameText');
             const delayDial = document.getElementById('delayDial');
             const delayUnitText = document.getElementById('delayUnitText');
             const countdownUnit = document.getElementById('countdownUnit');
@@ -850,7 +852,7 @@
 
             // 遅延スライダーは短い時間ほど細かく動かせるよう、目盛りに合わせて折れ線で対応させる
             // [スライダー位置(0〜1000), 秒]
-            const DELAY_SCALE = [[0, 1], [200, 10], [400, 30], [550, 60], [700, 120], [850, 300], [1000, 600]];
+            const DELAY_SCALE = [[0, 1], [150, 5], [330, 10], [520, 20], [670, 30], [850, 60], [1000, 90]];
             function sliderPosToSec(pos) {
                 for (let i = 1; i < DELAY_SCALE.length; i++) {
                     const [p0, s0] = DELAY_SCALE[i - 1];
@@ -919,7 +921,7 @@
                 idealWidth: 1920,
                 idealHeight: 1080
             };
-            const MAX_DELAY_SEC = 600;                    // 遅延秒数の上限（UI・10分）
+            const MAX_DELAY_SEC = 90;                     // 遅延秒数の上限（90秒：その分メモリを画質に回す）
             // 映像をためておくメモリの上限：端末のメモリ量に合わせる（多すぎるとブラウザが落ちるため上限あり）
             const MAX_MEMORY_BYTES = (() => {
                 const MB = 1024 * 1024;
@@ -932,7 +934,9 @@
             // 長い遅延のとき、メモリに収まるよう自動で画質を下げる段階
             //   bpp: 動画方式のビットレート係数 / scale・q: JPEG方式の縮小率・画質
             //   遅延が短くメモリに余裕があるときは「高画質」で撮り、足りなくなったら1段ずつ下げる
+            //   最高画質は撮った映像と見分けがつかない程度のデータ量（フルHD・30fpsで約22Mbps）
             const QUALITY_LEVELS = [
+                { name: '最高画質',      bpp: 0.35, scale: 1.0,  q: 0.96 },
                 { name: '高画質',        bpp: 0.16, scale: 1.0,  q: 0.92 },
                 { name: '標準',          bpp: 0.08, scale: 1.0,  q: 0.82 },
                 { name: '長時間向け',    bpp: 0.05, scale: 0.75, q: 0.7 },
@@ -1569,7 +1573,7 @@
                 if (now - lastQualityChange < 10000 || encoderReconfiguring) return;
                 const rate = recentBytesPerSec(8000);
                 if (rate <= 0) return;
-                const need = rate * (targetDelaySec + 5);
+                const need = rate * (Math.min(MAX_DELAY_SEC, targetDelaySec + 15) + 5);
                 let next = qualityLevel;
                 if (need > MAX_MEMORY_BYTES * 0.9 && qualityLevel < QUALITY_LEVELS.length - 1) {
                     // 大きく足りないときは2段まとめて下げる（長い遅延を選んだ直後など）
@@ -1616,6 +1620,85 @@
                 adjustQualityForDelay();
             }
 
+            // --- 背面カメラの自動選択 ---
+            // スマホには背面カメラが複数（広角・超広角・望遠など）あることが多く、
+            // ブラウザ任せだと画質の低いカメラが選ばれる端末がある。
+            // 各カメラの性能を調べて一番画質の良いものを選び、次回からはそのカメラで起動する
+            const BACK_CAM_KEY = 'chronos.backCamera';
+            let backCameraChecked = false;   // このページを開いてから選び終えたか
+
+            function savedBackCameraId() {
+                try { return localStorage.getItem(BACK_CAM_KEY) || null; } catch (_) { return null; }
+            }
+            function saveBackCameraId(id) {
+                try {
+                    if (id) localStorage.setItem(BACK_CAM_KEY, id);
+                    else localStorage.removeItem(BACK_CAM_KEY);
+                } catch (_) {}
+            }
+
+            // 背面カメラの一覧と性能（カメラの許可を得た後でないと名前・性能は取れない）
+            async function listBackCameras() {
+                if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') return [];
+                let devices;
+                try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (_) { return []; }
+                const cams = [];
+                devices.forEach((d, order) => {
+                    if (d.kind !== 'videoinput' || !d.deviceId) return;
+                    let caps = null;
+                    try { caps = typeof d.getCapabilities === 'function' ? d.getCapabilities() : null; } catch (_) {}
+                    const facing = caps && Array.isArray(caps.facingMode) ? caps.facingMode : [];
+                    const label = d.label || '';
+                    const back = facing.includes('environment') ||
+                        (!facing.length && /back|rear|背面|environment/i.test(label));
+                    if (!back) return;
+                    const m = label.match(/camera2?\s*(\d+)/i);
+                    cams.push({
+                        id: d.deviceId,
+                        label,
+                        w: (caps && caps.width && caps.width.max) || 0,
+                        h: (caps && caps.height && caps.height.max) || 0,
+                        fr: (caps && caps.frameRate && caps.frameRate.max) || 0,
+                        idx: m ? parseInt(m[1], 10) : order
+                    });
+                });
+                return cams;
+            }
+
+            // 画質の良い順に並べて一番を返す（性能が分からない端末では null）
+            //   1. このアプリで撮れる画質（フルHDまで）が高い  2. センサーの最大画質が高い（＝たいていメインカメラ）
+            //   3. 選んだコマ数を出せる  4. カメラ番号が若い
+            //   ※ 望遠・超広角に勝手に変わると画角が変わってしまうため、コマ数より画質（メインカメラ）を優先する
+            function pickBestBackCamera(cams) {
+                const known = cams.filter(c => c.w && c.h);
+                if (known.length === 0) return null;
+                const capPx = CAPTURE.idealWidth * CAPTURE.idealHeight;
+                const score = (c) => [
+                    Math.min(c.w * c.h, capPx),
+                    c.w * c.h,
+                    !c.fr || c.fr >= targetFps - 5 ? 1 : 0,
+                    -c.idx
+                ];
+                known.sort((a, b) => {
+                    const sa = score(a), sb = score(b);
+                    for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return sb[i] - sa[i];
+                    return 0;
+                });
+                return known[0];
+            }
+
+            function currentTrackDeviceId() {
+                const track = stream && stream.getVideoTracks()[0];
+                try { return (track && typeof track.getSettings === 'function' && track.getSettings().deviceId) || null; } catch (_) { return null; }
+            }
+
+            function updateCameraNameText() {
+                const track = stream && stream.getVideoTracks()[0];
+                const name = (track && track.label) || (facingMode === 'environment' ? '背面カメラ' : '前面カメラ');
+                cameraNameText.textContent = name;
+                cameraNameText.title = name;
+            }
+
             // --- カメラ初期化・ストリーム取得 ---
             async function initCamera() {
                 const currentSession = ++cameraSessionId;
@@ -1653,7 +1736,27 @@
                 };
 
                 try {
-                    const newStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    let newStream = null;
+                    const preferId = facingMode === 'environment' ? savedBackCameraId() : null;
+                    if (preferId) {
+                        try {
+                            newStream = await navigator.mediaDevices.getUserMedia({
+                                audio: false,
+                                video: {
+                                    deviceId: { exact: preferId },
+                                    width: { ideal: CAPTURE.idealWidth },
+                                    height: { ideal: CAPTURE.idealHeight },
+                                    frameRate: { ideal: targetFps }
+                                }
+                            });
+                        } catch (e) {
+                            if (e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError')) throw e;
+                            saveBackCameraId(null);   // カメラが無くなった等：ふつうの選び方に戻し、選び直す
+                            backCameraChecked = false;
+                            newStream = null;
+                        }
+                    }
+                    if (!newStream) newStream = await navigator.mediaDevices.getUserMedia(constraints);
                     // 初期化完了前に別カメラへ切り替えられた場合は即破棄
                     if (currentSession !== cameraSessionId) {
                         newStream.getTracks().forEach(t => t.stop());
@@ -1685,9 +1788,24 @@
 
                     if (currentSession !== cameraSessionId) return;
 
+                    if (facingMode === 'environment' && !backCameraChecked) {
+                        backCameraChecked = true;
+                        const best = pickBestBackCamera(await listBackCameras());
+                        if (currentSession !== cameraSessionId) return;
+                        if (best) {
+                            saveBackCameraId(best.id);
+                            const curId = currentTrackDeviceId();
+                            if (curId && curId !== best.id) {
+                                initCamera();   // 画質の良いカメラで開き直す
+                                return;
+                            }
+                        }
+                    }
+
                     syncCanvasDimensions();
                     setupHardwareZoom(stream);
                     updateFpsAvailability(stream);
+                    updateCameraNameText();
 
                     // 前面カメラ時は自動で左右反転をONにすると自然
                     if (facingMode === 'user' && !isMirrored) {
@@ -1836,10 +1954,10 @@
             // 撮ったコマをバッファに追加（並列圧縮で順番が前後しても時刻順に並べる）
             // frame = { timestamp(ms), size, key(このコマから再生を始められるか), blob(JPEG方式) | data・cfg(動画方式) }
             // スライダーを一瞬短くしただけでためた映像が消えないよう、減らすのは20秒たってから
-            let retainSec = 125;
+            let retainSec = 30;
             let retainShrinkAt = 0;
             function keepBufferSeconds() {
-                const want = Math.min(MAX_DELAY_SEC, Math.max(targetDelaySec + 30, 120)) + 5;
+                const want = Math.min(MAX_DELAY_SEC, targetDelaySec + 15) + 5;
                 const t = performance.now();
                 if (want >= retainSec) {
                     retainSec = want;
@@ -1917,7 +2035,7 @@
 
             function codecBitrate(w, h, fps) {
                 const bpp = QUALITY_LEVELS[qualityLevel].bpp;
-                return Math.round(Math.max(1.5e6, Math.min(20e6, w * h * fps * bpp)));
+                return Math.round(Math.max(1.5e6, Math.min(40e6, w * h * fps * bpp)));
             }
 
             async function pickEncoderConfig(w, h, fps) {
