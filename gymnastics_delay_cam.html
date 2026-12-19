@@ -673,7 +673,7 @@
                 <button type="button" data-fps="60" class="fps-btn py-2 rounded-full font-semibold text-xs bg-navy-800 text-slate-300 border border-navy-700 transition disabled:opacity-35">60</button>
             </div>
             <p id="cameraFpsNote" class="hidden text-[11px] text-brand-amber">※ この端末・ブラウザのカメラは選んだコマ数を出せないため、カメラが出せる最大のコマ数で撮影しています。</p>
-            <p class="text-[11px] text-white/40 leading-relaxed">コマ数を上げると動きがなめらかになりますが、長い遅延はかけにくくなります。60fpsではカメラによって画質が720pになります。長い遅延がメモリに収まらないときは、画質を自動で下げます。</p>
+            <p class="text-[11px] text-white/40 leading-relaxed">コマ数を上げると動きがなめらかになりますが、長い遅延はかけにくくなります。60fpsではカメラによって画質が720pになります。遅延が短いうちは高画質で撮り、長い遅延がメモリに収まらないときは画質を自動で下げます。</p>
         </div>
 
         <!-- 表示方法 -->
@@ -723,7 +723,7 @@
             <span>バッファ <strong id="bufferCountText" class="text-white/90 font-semibold tabular-nums">0</strong> コマ</span>
             <span>メモリ <strong id="memoryUsageText" class="text-white/90 font-semibold tabular-nums">0.0 MB</strong></span>
             <span>圧縮方式 <strong id="captureModeText" class="text-white/90 font-semibold">-</strong></span>
-            <span>画質 <strong id="qualityText" class="text-white/90 font-semibold">標準</strong></span>
+            <span>画質 <strong id="qualityText" class="text-white/90 font-semibold">高画質</strong></span>
         </div>
     </div>
 
@@ -931,8 +931,10 @@
             })();
             // 長い遅延のとき、メモリに収まるよう自動で画質を下げる段階
             //   bpp: 動画方式のビットレート係数 / scale・q: JPEG方式の縮小率・画質
+            //   遅延が短くメモリに余裕があるときは「高画質」で撮り、足りなくなったら1段ずつ下げる
             const QUALITY_LEVELS = [
-                { name: '標準',          bpp: 0.08, scale: 1.0,  q: 0.8 },
+                { name: '高画質',        bpp: 0.16, scale: 1.0,  q: 0.92 },
+                { name: '標準',          bpp: 0.08, scale: 1.0,  q: 0.82 },
                 { name: '長時間向け',    bpp: 0.05, scale: 0.75, q: 0.7 },
                 { name: '超長時間向け',  bpp: 0.03, scale: 0.5,  q: 0.6 }
             ];
@@ -1570,7 +1572,8 @@
                 const need = rate * (targetDelaySec + 5);
                 let next = qualityLevel;
                 if (need > MAX_MEMORY_BYTES * 0.9 && qualityLevel < QUALITY_LEVELS.length - 1) {
-                    next = qualityLevel + 1;
+                    // 大きく足りないときは2段まとめて下げる（長い遅延を選んだ直後など）
+                    next = Math.min(QUALITY_LEVELS.length - 1, qualityLevel + (need > MAX_MEMORY_BYTES * 1.8 ? 2 : 1));
                 } else if (qualityLevel > 0 && need * 2.6 < MAX_MEMORY_BYTES * 0.8) {
                     next = qualityLevel - 1;
                 }
@@ -1597,7 +1600,7 @@
 
             function updateQualityText() {
                 if (qualityText) {
-                    qualityText.textContent = qualityLevel === 0 ? '標準' : `${QUALITY_LEVELS[qualityLevel].name}（自動）`;
+                    qualityText.textContent = qualityLevel === 0 ? QUALITY_LEVELS[0].name : `${QUALITY_LEVELS[qualityLevel].name}（自動）`;
                 }
             }
 
@@ -1914,7 +1917,7 @@
 
             function codecBitrate(w, h, fps) {
                 const bpp = QUALITY_LEVELS[qualityLevel].bpp;
-                return Math.round(Math.max(1e6, Math.min(10e6, w * h * fps * bpp)));
+                return Math.round(Math.max(1.5e6, Math.min(20e6, w * h * fps * bpp)));
             }
 
             async function pickEncoderConfig(w, h, fps) {
@@ -2222,7 +2225,7 @@
                     const bmpOpts = lv.scale < 1 ? {
                         resizeWidth: Math.max(2, Math.round(video.videoWidth * lv.scale)),
                         resizeHeight: Math.max(2, Math.round(video.videoHeight * lv.scale)),
-                        resizeQuality: 'medium'
+                        resizeQuality: 'high'
                     } : undefined;
                     (bmpOpts ? createImageBitmap(video, bmpOpts) : createImageBitmap(video)).then((bmp) => {
                         const id = ++encoderJobSeq;
